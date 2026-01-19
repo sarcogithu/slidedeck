@@ -1,0 +1,1552 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>CARDIOLOGICA | Dr. Joseph Ornato Demo</title>
+    <style>
+        :root {
+            --bg: #000000;
+            --text-primary: #F5F5F0;
+            --gold: #86754F;
+            --gold-light: #a89060;
+            --red: #982b2b;
+            --green: #0C8C62;
+            --gray: #888888;
+            --dark-gray: #1a1a1a;
+        }
+
+        /* Glassmorphism Base Style */
+        .glass-card {
+            position: relative;
+            overflow: hidden;
+            background: radial-gradient(circle at top left, rgba(255, 255, 255, 0.03) 0%, transparent 50%), 
+                        radial-gradient(circle at bottom right, rgba(0, 0, 0, 0.1) 0%, transparent 50%);
+            border: 1px solid rgba(255, 255, 255, 0.08);
+            box-shadow: inset 0 1px 1px rgba(255, 255, 255, 0.05),
+                        0 4px 6px -1px rgba(0, 0, 0, 0.3), 
+                        0 25px 50px -12px rgba(0, 0, 0, 0.5), 
+                        0 0 0 1px rgba(255, 255, 255, 0.05);
+        }
+
+        .glass-card::before {
+            content: '';
+            position: absolute;
+            inset: 0;
+            background: rgba(15, 15, 15, 0.85);
+            backdrop-filter: blur(20px) saturate(120%);
+            -webkit-backdrop-filter: blur(20px) saturate(120%);
+            z-index: 0;
+            pointer-events: none;
+        }
+
+        .glass-card::after {
+            content: '';
+            position: absolute;
+            inset: 0;
+            background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 200 200' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='noiseFilter'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23noiseFilter)'/%3E%3C/svg%3E");
+            background-repeat: repeat;
+            opacity: 0.03;
+            mix-blend-mode: overlay;
+            pointer-events: none;
+            z-index: 1;
+        }
+
+        .glass-card > * {
+            position: relative;
+            z-index: 2;
+        }
+
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'SF Pro Display', 'Helvetica Neue', Helvetica, Arial, sans-serif;
+            background: var(--bg);
+            color: var(--text-primary);
+            overflow: hidden;
+            height: 100vh;
+            width: 100vw;
+        }
+
+        /* Slide Counter */
+        .slide-counter {
+            position: fixed;
+            top: 32px;
+            right: 40px;
+            font-size: 14px;
+            font-weight: 500;
+            color: var(--gold);
+            letter-spacing: 2px;
+            z-index: 1000;
+        }
+
+        /* Sidebar Navigation */
+        .sidebar {
+            position: fixed;
+            left: 0;
+            top: 0;
+            height: 100vh;
+            width: 200px;
+            background: rgba(0, 0, 0, 0.95);
+            border-right: 1px solid var(--dark-gray);
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            padding: 40px 0;
+            z-index: 1000;
+        }
+
+        .sidebar-item {
+            padding: 16px 24px;
+            font-size: 11px;
+            font-weight: 600;
+            letter-spacing: 2px;
+            text-transform: uppercase;
+            color: var(--gray);
+            cursor: pointer;
+            position: relative;
+            transition: color 0.3s ease;
+        }
+
+        .sidebar-item:hover {
+            color: var(--text-primary);
+        }
+
+        .sidebar-item.active {
+            color: var(--gold);
+        }
+
+        .sidebar-item.active::before {
+            content: '';
+            position: absolute;
+            left: 0;
+            top: 50%;
+            transform: translateY(-50%);
+            width: 3px;
+            height: 24px;
+            background: var(--gold);
+        }
+
+        /* Slides Container */
+        .slides-container {
+            position: relative;
+            width: 100%;
+            height: 100vh;
+            margin-left: 200px;
+            width: calc(100% - 200px);
+        }
+
+        .slide {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            padding: 60px 80px;
+            opacity: 0;
+            visibility: hidden;
+            transition: opacity 0.3s ease, visibility 0.3s ease;
+        }
+
+        .slide.active {
+            opacity: 1;
+            visibility: visible;
+        }
+
+        /* Typography */
+        .section-label {
+            font-size: 12px;
+            font-weight: 600;
+            letter-spacing: 3px;
+            text-transform: uppercase;
+            color: var(--gold);
+            margin-bottom: 24px;
+        }
+
+        h1 {
+            font-size: 64px;
+            font-weight: 700;
+            line-height: 1.1;
+            text-align: center;
+            margin-bottom: 24px;
+            max-width: 900px;
+            white-space: nowrap;
+        }
+
+        /* Exception for slide 8 - allow intentional br tag */
+        .slide h1 br {
+            display: block;
+        }
+
+        h1 .highlight {
+            color: var(--gold);
+        }
+
+        h2 {
+            font-size: 48px;
+            font-weight: 600;
+            line-height: 1.2;
+            text-align: center;
+            margin-bottom: 20px;
+            max-width: 800px;
+        }
+
+        .subtext {
+            font-size: 24px;
+            font-weight: 400;
+            color: var(--gray);
+            text-align: center;
+            max-width: 700px;
+            line-height: 1.5;
+        }
+
+        .subtext-small {
+            font-size: 18px;
+            font-weight: 400;
+            color: var(--gray);
+            text-align: center;
+            max-width: 600px;
+            margin-top: 32px;
+        }
+
+        /* Title Slide Specific */
+        .title-slide {
+            padding-top: 40px;
+            padding-bottom: 40px;
+        }
+
+        .title-slide .symbol-logo {
+            margin-bottom: 50px;
+            line-height: 1;
+        }
+
+        .title-slide .symbol-logo img {
+            height: 280px;
+            width: auto;
+        }
+
+        .title-slide .logo {
+            font-size: 96px;
+            font-weight: 300;
+            letter-spacing: -6.4px;
+            margin-bottom: 16px;
+            margin-top: 40px;
+        }
+
+        .title-slide .logo strong {
+            font-weight: 700;
+        }
+
+        .title-slide .tagline {
+            font-size: 32px;
+            font-weight: 400;
+            color: var(--gold);
+            letter-spacing: 4px;
+            margin-bottom: 48px;
+        }
+
+        .title-slide .presenter {
+            font-size: 20px;
+            color: var(--gray);
+            margin-bottom: 16px;
+        }
+
+        .title-slide .date {
+            font-size: 18px;
+            color: var(--gray);
+        }
+
+        /* Bullet Lists */
+        .bullet-list {
+            list-style: none;
+            margin-top: 32px;
+            max-width: 800px;
+            text-align: left;
+        }
+
+        .bullet-list li {
+            font-size: 24px;
+            line-height: 1.8;
+            margin-bottom: 16px;
+            padding-left: 32px;
+            position: relative;
+        }
+
+        .bullet-list li::before {
+            content: '•';
+            position: absolute;
+            left: 0;
+            color: var(--gold);
+            font-size: 32px;
+            line-height: 1;
+        }
+
+        .bullet-list li .highlight {
+            color: var(--gold);
+            font-weight: 600;
+        }
+
+        /* Three Column Layout */
+        .three-col {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 2px;
+            margin-top: 40px;
+            max-width: 1000px;
+            background: #333;
+            border-radius: 8px;
+            overflow: hidden;
+        }
+
+        .three-col-cell {
+            background: transparent;
+            padding: 32px 24px;
+            text-align: center;
+        }
+
+        .three-col-cell.glass-card {
+            border-radius: 20px;
+        }
+
+        .three-col-cell.header {
+            background: #222;
+            font-weight: 600;
+            color: var(--gold);
+            font-size: 16px;
+            letter-spacing: 1px;
+            padding: 20px;
+            border: 1px solid #333;
+        }
+
+        .three-col-cell.header.glass-card {
+            background: #222;
+            border: 1px solid #333;
+        }
+
+        .three-col-cell.header.glass-card::before,
+        .three-col-cell.header.glass-card::after {
+            display: none;
+        }
+
+        .three-col-cell .big-num {
+            font-size: 48px;
+            font-weight: 700;
+            color: var(--text-primary);
+            margin-bottom: 8px;
+        }
+
+        .three-col-cell .label {
+            font-size: 14px;
+            color: var(--gray);
+            margin-bottom: 12px;
+        }
+
+        .three-col-cell .question {
+            font-size: 14px;
+            color: var(--gold);
+            font-style: italic;
+            margin-top: 12px;
+        }
+
+        /* ROCI Flowchart */
+        .roci-flow {
+            display: flex;
+            gap: 24px;
+            margin-top: 48px;
+            align-items: center;
+            max-width: 1400px;
+        }
+
+        .roci-tier {
+            flex: 1;
+            background: transparent;
+            border: none;
+            border-radius: 20px;
+            padding: 24px 20px;
+            text-align: center;
+            min-width: 0;
+        }
+
+        .roci-tier.glass-card {
+            border-radius: 20px;
+        }
+
+        /* Make REGION and ORIGIN columns wider */
+        .roci-flow > .roci-tier:nth-child(1),
+        .roci-flow > .roci-tier:nth-child(3) {
+            flex: 1.4;
+            min-width: 200px;
+        }
+
+        /* Make CLASS column wider to prevent text wrapping */
+        .roci-flow > .roci-tier:nth-child(5) {
+            flex: 1.5;
+            min-width: 220px;
+        }
+
+        .roci-tier-title {
+            font-size: 18px;
+            font-weight: 600;
+            color: var(--gold);
+            margin-bottom: 16px;
+            letter-spacing: 1px;
+        }
+
+        .roci-values {
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+        }
+
+        .roci-value {
+            padding: 12px 16px;
+            background: transparent;
+            border: none;
+            border-radius: 12px;
+            font-size: 12px;
+            line-height: 1.4;
+            font-family: 'SF Pro Display', 'Helvetica Neue', Helvetica, Arial, sans-serif;
+            min-width: 0;
+            word-wrap: break-word;
+        }
+
+        .roci-value.glass-card {
+            border-radius: 12px;
+        }
+
+        /* Prevent wrapping in CLASS column values */
+        .roci-flow > .roci-tier:nth-child(5) .roci-value {
+            padding: 12px 20px;
+            min-width: 180px;
+        }
+
+        .roci-arrow {
+            font-size: 32px;
+            color: var(--gold);
+        }
+
+        /* Two Product Cards */
+        .product-cards {
+            display: flex;
+            gap: 32px;
+            margin-top: 48px;
+            max-width: 1100px;
+        }
+
+        .product-card {
+            flex: 1;
+            background: transparent;
+            border: none;
+            border-radius: 20px;
+            padding: 32px;
+            text-align: center;
+            min-width: 400px;
+        }
+
+        .product-card.glass-card {
+            border-radius: 20px;
+        }
+
+        .product-card h3 {
+            font-size: 24px;
+            font-weight: 600;
+            color: var(--gold);
+            margin-bottom: 12px;
+            letter-spacing: 0.5px;
+            white-space: nowrap;
+        }
+
+        .product-card .divider {
+            height: 2px;
+            background: #333;
+            margin: 16px 0;
+        }
+
+        .product-card p {
+            font-size: 18px;
+            color: var(--gray);
+            line-height: 1.6;
+            margin-top: 16px;
+        }
+
+        /* Live Demo Box */
+        .demo-box {
+            background: transparent;
+            border: none;
+            border-radius: 20px;
+            padding: 32px 48px;
+            margin-top: 40px;
+            max-width: 900px;
+            min-height: 400px;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+        }
+
+        .demo-box.glass-card {
+            border-radius: 20px;
+        }
+
+        .demo-box .demo-label {
+            font-size: 14px;
+            color: var(--gold);
+            letter-spacing: 2px;
+            margin-bottom: 24px;
+            text-transform: uppercase;
+        }
+
+        .demo-box .demo-content {
+            font-size: 18px;
+            line-height: 1.8;
+            color: var(--text-primary);
+        }
+
+        .demo-box .demo-content .key {
+            color: var(--gold);
+            font-weight: 600;
+        }
+
+        .demo-box .demo-content .value {
+            color: var(--green);
+        }
+
+        /* Money Shot Slide (Slide 9) */
+        .slide.money-shot .section-label {
+            margin-bottom: 16px;
+        }
+
+        .slide.money-shot h1 {
+            font-size: 56px;
+            margin-bottom: 20px;
+            white-space: nowrap;
+        }
+
+        .money-shot-box {
+            background: transparent;
+            border: 1px solid rgba(134, 117, 79, 0.3);
+            border-radius: 20px;
+            padding: 32px;
+            margin-top: 24px;
+            max-width: 1000px;
+        }
+
+        .money-shot-box.glass-card {
+            border-radius: 20px;
+            box-shadow: inset 0 1px 1px rgba(255, 255, 255, 0.05),
+                        0 4px 6px -1px rgba(0, 0, 0, 0.3), 
+                        0 25px 50px -12px rgba(0, 0, 0, 0.5), 
+                        0 0 0 1px rgba(134, 117, 79, 0.2),
+                        0 0 40px rgba(134, 117, 79, 0.15);
+        }
+
+        .money-shot-title {
+            font-size: 24px;
+            font-weight: 600;
+            color: var(--gold);
+            text-align: center;
+            margin-bottom: 20px;
+            letter-spacing: 2px;
+        }
+
+        .evidence-list {
+            list-style: none;
+            margin: 20px 0;
+        }
+
+        .evidence-list li {
+            font-size: 18px;
+            line-height: 1.6;
+            padding-left: 40px;
+            position: relative;
+            margin-bottom: 8px;
+        }
+
+        .evidence-list li::before {
+            content: '✓';
+            position: absolute;
+            left: 0;
+            color: var(--green);
+            font-size: 24px;
+            font-weight: bold;
+        }
+
+        .classification-box {
+            background: transparent;
+            border: none;
+            border-radius: 12px;
+            padding: 16px;
+            margin-top: 16px;
+            text-align: center;
+        }
+
+        .classification-box.glass-card {
+            border-radius: 12px;
+        }
+
+        .classification-box .label {
+            font-size: 12px;
+            color: var(--gray);
+            margin-bottom: 6px;
+        }
+
+        .classification-box .value {
+            font-size: 20px;
+            font-weight: 600;
+            color: var(--gold);
+            font-family: monospace;
+        }
+
+        .money-shot-quote {
+            text-align: center;
+            font-size: 18px;
+            color: var(--gold);
+            font-weight: 600;
+            margin-top: 20px;
+            font-style: italic;
+        }
+
+        /* Stats Grid */
+        .stats-grid {
+            display: grid;
+            grid-template-columns: repeat(2, 1fr);
+            gap: 20px;
+            margin-top: 32px;
+            max-width: 700px;
+        }
+
+        .stat-item {
+            background: transparent;
+            border: none;
+            border-radius: 20px;
+            padding: 24px;
+            text-align: center;
+        }
+
+        .stat-item.glass-card {
+            border-radius: 20px;
+        }
+
+        .stat-label {
+            font-size: 14px;
+            color: var(--gray);
+            margin-bottom: 8px;
+        }
+
+        .stat-value {
+            font-size: 56px;
+            font-weight: 700;
+            color: var(--gold);
+        }
+
+        .stat-value.green {
+            color: var(--green);
+        }
+
+        /* Comparison Table */
+        .comparison-table {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 2px;
+            margin-top: 40px;
+            max-width: 900px;
+            background: #333;
+            border-radius: 8px;
+            overflow: hidden;
+        }
+
+        .comparison-cell {
+            background: var(--dark-gray);
+            padding: 24px;
+            text-align: left;
+        }
+
+        .comparison-cell.header {
+            background: #222;
+            font-weight: 600;
+            color: var(--gold);
+            font-size: 18px;
+            text-align: center;
+        }
+
+        .comparison-cell ul {
+            list-style: none;
+            margin-top: 16px;
+        }
+
+        .comparison-cell li {
+            font-size: 18px;
+            line-height: 2;
+            padding-left: 24px;
+            position: relative;
+        }
+
+        .comparison-cell li::before {
+            content: '→';
+            position: absolute;
+            left: 0;
+            color: var(--gold);
+        }
+
+        /* Badges */
+        .badges {
+            display: flex;
+            gap: 32px;
+            margin-top: 48px;
+            justify-content: center;
+        }
+
+        .badge {
+            padding: 32px 40px;
+            border-radius: 8px;
+            text-align: center;
+            min-width: 200px;
+            border: 2px solid;
+        }
+
+        .badge.green {
+            background: rgba(12, 140, 98, 0.15);
+            border-color: var(--green);
+        }
+
+        .badge.yellow {
+            background: rgba(218, 165, 32, 0.15);
+            border-color: #DAA520;
+        }
+
+        .badge.red {
+            background: rgba(152, 43, 43, 0.15);
+            border-color: var(--red);
+        }
+
+        .badge-title {
+            font-size: 20px;
+            font-weight: 600;
+            margin-bottom: 8px;
+        }
+
+        .badge.green .badge-title { color: var(--green); }
+        .badge.yellow .badge-title { color: #DAA520; }
+        .badge.red .badge-title { color: var(--red); }
+
+        .badge-desc {
+            font-size: 14px;
+            color: var(--gray);
+            margin-top: 8px;
+        }
+
+        /* Limitations List */
+        .limitations-list {
+            list-style: none;
+            margin-top: 32px;
+            max-width: 700px;
+            text-align: left;
+        }
+
+        .limitations-list li {
+            font-size: 20px;
+            line-height: 2;
+            margin-bottom: 16px;
+            padding-left: 32px;
+            position: relative;
+        }
+
+        .limitations-list li::before {
+            content: '•';
+            position: absolute;
+            left: 0;
+            color: var(--red);
+            font-size: 28px;
+            line-height: 1;
+        }
+
+        .limitations-list li .highlight {
+            color: var(--red);
+            font-weight: 600;
+        }
+
+        /* Opportunity Diagram */
+        .opportunity-flow {
+            display: flex;
+            align-items: center;
+            gap: 32px;
+            margin-top: 48px;
+            max-width: 900px;
+        }
+
+        .flow-box {
+            flex: 1;
+            background: var(--dark-gray);
+            border: 2px solid #333;
+            border-radius: 8px;
+            padding: 24px;
+            text-align: center;
+            min-width: 200px;
+            max-width: 200px;
+            flex-shrink: 0;
+        }
+
+        .flow-box-title {
+            white-space: nowrap;
+        }
+
+        .flow-box.bad {
+            border-color: var(--red);
+            opacity: 0.7;
+        }
+
+        .flow-box.good {
+            border-color: var(--green);
+        }
+
+        .flow-box-title {
+            font-size: 18px;
+            font-weight: 600;
+            margin-bottom: 12px;
+        }
+
+        .flow-box.bad .flow-box-title { color: var(--red); }
+        .flow-box.good .flow-box-title { color: var(--green); }
+
+        .flow-box-content {
+            font-size: 14px;
+            color: var(--gray);
+            line-height: 1.6;
+        }
+
+        .flow-arrow {
+            font-size: 32px;
+            color: var(--gold);
+        }
+
+        .flow-vs {
+            color: var(--gold);
+            font-size: 18px;
+            font-weight: 600;
+        }
+
+        /* Ask List */
+        .ask-list {
+            list-style: none;
+            margin-top: 48px;
+            max-width: 800px;
+        }
+
+        .ask-list li {
+            display: flex;
+            align-items: flex-start;
+            gap: 24px;
+            margin-bottom: 32px;
+            font-size: 24px;
+            line-height: 1.6;
+        }
+
+        .ask-num {
+            width: 48px;
+            height: 48px;
+            background: var(--gold);
+            color: var(--bg);
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 24px;
+            font-weight: 600;
+            flex-shrink: 0;
+        }
+
+        .ask-text {
+            flex: 1;
+        }
+
+        .ask-text strong {
+            color: var(--gold);
+        }
+
+        /* Thank You Slide */
+        .thank-you .logo {
+            font-size: 72px;
+            font-weight: 300;
+            letter-spacing: 12px;
+            margin-bottom: 32px;
+        }
+
+        .thank-you .symbol {
+            font-size: 48px;
+            color: var(--gold);
+            margin: 24px 0;
+        }
+
+        .thank-you h2 {
+            font-size: 48px;
+            margin: 32px 0;
+        }
+
+        .thank-you .divider {
+            width: 200px;
+            height: 1px;
+            background: #333;
+            margin: 32px auto;
+        }
+
+        .thank-you .contact-name {
+            font-size: 32px;
+            font-weight: 600;
+            margin-bottom: 16px;
+        }
+
+        .thank-you .contact-info {
+            font-size: 18px;
+            color: var(--gray);
+            line-height: 2;
+        }
+
+        .thank-you .footer {
+            position: absolute;
+            bottom: 40px;
+            font-size: 12px;
+            color: var(--gray);
+            letter-spacing: 1px;
+            text-align: center;
+            width: 100%;
+        }
+
+        /* Navigation Zones */
+        .nav-zone {
+            position: fixed;
+            top: 0;
+            width: 100px;
+            height: 100%;
+            z-index: 500;
+            cursor: pointer;
+        }
+
+        .nav-zone.prev {
+            left: 200px;
+        }
+
+        .nav-zone.next {
+            right: 0;
+        }
+
+        /* Presenter Notes */
+        .presenter-notes {
+            position: fixed;
+            bottom: 0;
+            left: 200px;
+            right: 0;
+            background: rgba(26, 26, 26, 0.95);
+            border-top: 1px solid #333;
+            padding: 20px 40px;
+            font-size: 14px;
+            color: var(--gray);
+            transform: translateY(100%);
+            transition: transform 0.3s ease;
+            max-height: 150px;
+            overflow-y: auto;
+            z-index: 1001;
+        }
+
+        .presenter-notes.visible {
+            transform: translateY(0);
+        }
+
+        .presenter-notes h4 {
+            color: var(--gold);
+            font-size: 12px;
+            letter-spacing: 2px;
+            margin-bottom: 8px;
+        }
+
+        /* Keyboard Hints */
+        .keyboard-hint {
+            position: fixed;
+            bottom: 20px;
+            right: 40px;
+            font-size: 11px;
+            color: var(--gray);
+            opacity: 0.5;
+            z-index: 999;
+        }
+
+        .keyboard-hint kbd {
+            background: var(--dark-gray);
+            border: 1px solid #333;
+            padding: 2px 6px;
+            border-radius: 3px;
+            margin: 0 2px;
+        }
+    </style>
+</head>
+<body>
+    <!-- Slide Counter -->
+    <div class="slide-counter">
+        <span id="currentSlide">1</span> / <span id="totalSlides">15</span>
+    </div>
+
+    <!-- Sidebar Navigation -->
+    <nav class="sidebar">
+        <div class="sidebar-item active" data-section="problem">THE PROBLEM</div>
+        <div class="sidebar-item" data-section="solution">THE SOLUTION</div>
+        <div class="sidebar-item" data-section="demo">LIVE DEMO</div>
+        <div class="sidebar-item" data-section="validation">VALIDATION</div>
+        <div class="sidebar-item" data-section="limitations">LIMITATIONS</div>
+        <div class="sidebar-item" data-section="opportunity">THE OPPORTUNITY</div>
+        <div class="sidebar-item" data-section="ask">THE ASK</div>
+    </nav>
+
+    <!-- Slides Container -->
+    <div class="slides-container">
+
+        <!-- SLIDE 1: Title -->
+        <div class="slide active title-slide" data-section="problem">
+            <div class="symbol-logo"><img src="Ø∆.png" alt="CARDIOLOGICA Logo"></div>
+            <div class="logo"><strong>CARDIO</strong>LOGICA</div>
+            <div class="tagline">Mechanistic. Deterministic.</div>
+            <div class="presenter">Presented by: Troy Curry, BS, NRP, FP-C, TP-C</div>
+            <div class="date">January 20, 2026</div>
+            <div class="presenter-note" hidden>Welcome. Clean introduction. No tagline clutter.</div>
+        </div>
+
+        <!-- SLIDE 2: The Problem -->
+        <div class="slide" data-section="problem">
+            <div class="section-label">The Problem</div>
+            <h1>"SVT" is not a <span class="highlight">diagnosis</span></h1>
+            <ul class="bullet-list">
+                <li>Current systems output <span class="highlight">catch-all labels</span></li>
+                <li>"Wide complex tachycardia" triggers <span class="highlight">coin-flip decisions</span></li>
+                <li>AI trained on inconsistent labels <span class="highlight">learns inconsistency</span></li>
+                <li>No existing taxonomy enforces <span class="highlight">electrophysiologic logic</span></li>
+            </ul>
+            <div class="presenter-note" hidden>Every day, medics and residents face a wide complex tachycardia and guess. Adenosine into VT. Amiodarone into SVT. The problem isn't the clinician — it's that we never gave them a framework that makes the answer determinable.</div>
+        </div>
+
+        <!-- SLIDE 3: The Solution -->
+        <div class="slide" data-section="solution">
+            <div class="section-label">The Solution</div>
+            <h1>Origin-First <span class="highlight">Classification</span></h1>
+            <div class="three-col">
+                <div class="three-col-cell header">RHYTHM TAXONOMY<br><span style="font-size: 11px; color: var(--gray);">(ROCI)</span></div>
+                <div class="three-col-cell header">INTRINSICS<br><span style="font-size: 11px; color: var(--gray);">(F-Tree)</span></div>
+                <div class="three-col-cell header">PATHOGNOMONICS</div>
+                <div class="three-col-cell glass-card">
+                    <div class="big-num">35</div>
+                    <div class="label">Canonical Identities</div>
+                </div>
+                <div class="three-col-cell glass-card">
+                    <div class="big-num">18</div>
+                    <div class="label">Feature Branches</div>
+                </div>
+                <div class="three-col-cell glass-card">
+                    <div class="big-num">7</div>
+                    <div class="label">Diagnostic Domains</div>
+                </div>
+                <div class="three-col-cell glass-card">
+                    <div class="question">WHAT is driving the heart?</div>
+                </div>
+                <div class="three-col-cell glass-card">
+                    <div class="question">WHAT ELSE is happening?</div>
+                </div>
+                <div class="three-col-cell glass-card">
+                    <div class="question">WHAT is KILLING the patient?</div>
+                </div>
+            </div>
+            <p class="subtext-small">The RIPTriad: Rhythm → Intrinsics → Pathognomonics</p>
+            <div class="presenter-note" hidden>I built a taxonomy that enforces origin-first logic. 35 rhythms, not garbage bins. The system establishes WHERE the impulse originates before evaluating WHAT it looks like. Wide QRS doesn't automatically mean ventricular. That's the core innovation.</div>
+        </div>
+
+        <!-- SLIDE 4: ROCI Traversal -->
+        <div class="slide" data-section="solution">
+            <div class="section-label">The Solution</div>
+            <h1 style="font-size: 48px; white-space: nowrap;">Region → Origin → Class → <span class="highlight">Identity</span></h1>
+            <div class="roci-flow">
+                <div class="roci-tier glass-card">
+                    <div class="roci-tier-title">REGION</div>
+                    <div class="roci-values">
+                        <div class="roci-value glass-card">Supraventricular<br>Region (SVr)</div>
+                        <div class="roci-value glass-card">Ventricular<br>Region (Vr)</div>
+                    </div>
+                </div>
+                <div class="roci-arrow">→</div>
+                <div class="roci-tier glass-card">
+                    <div class="roci-tier-title">ORIGIN</div>
+                    <div class="roci-values">
+                        <div class="roci-value glass-card">Sinoatrial Node<br>(SAn)</div>
+                        <div class="roci-value glass-card">Supraventricular<br>Ectopic (SAe)</div>
+                        <div class="roci-value glass-card">AV Node<br>(AVn)</div>
+                        <div class="roci-value glass-card">AV Ectopic<br>(AVe)</div>
+                        <div class="roci-value glass-card">Ventricular<br>Native (Vn)</div>
+                        <div class="roci-value glass-card">Ventricular<br>Ectopic (Ve)</div>
+                    </div>
+                </div>
+                <div class="roci-arrow">→</div>
+                <div class="roci-tier glass-card">
+                    <div class="roci-tier-title">CLASS</div>
+                    <div class="roci-values">
+                        <div class="roci-value glass-card">Regular<br>Automaticity</div>
+                        <div class="roci-value glass-card">Irregular<br>Automaticity</div>
+                        <div class="roci-value glass-card">Chaotic<br>Automaticity</div>
+                        <div class="roci-value glass-card">Reentry</div>
+                        <div class="roci-value glass-card">Triggered<br>Activity</div>
+                    </div>
+                </div>
+                <div class="roci-arrow">→</div>
+                <div class="roci-tier glass-card">
+                    <div class="roci-tier-title">IDENTITY</div>
+                    <div class="roci-values">
+                        <div class="roci-value glass-card">Sinus Rhythm<br>(SR)</div>
+                        <div class="roci-value glass-card">Atrial<br>Fibrillation (AF)</div>
+                        <div class="roci-value glass-card">AVNRT</div>
+                        <div class="roci-value glass-card">... 35 total</div>
+                    </div>
+                </div>
+            </div>
+            <p class="subtext-small">Region determined by AV relationship, NOT QRS width</p>
+            <div class="presenter-note" hidden>Every classification follows this path. Region first — is it supraventricular or ventricular? We determine that by AV relationship, not morphology. Then origin, class, identity. Same logic for the human, same logic for the machine.</div>
+        </div>
+
+        <!-- SLIDE 5: Two Products -->
+        <div class="slide" data-section="solution">
+            <div class="section-label">The Solution</div>
+            <h1><span class="highlight">DX</span> + <span class="highlight">AI</span></h1>
+            <div class="product-cards">
+                <div class="product-card glass-card">
+                    <h3>CARDIOLOGICA-DX</h3>
+                    <div class="divider"></div>
+                    <p>Clinical Decision Support</p>
+                    <p style="margin-top: 24px; font-size: 16px; color: var(--gold);">What you'll see today</p>
+                </div>
+                <div class="product-card glass-card">
+                    <h3>CARDIOLOGICA-AI</h3>
+                    <div class="divider"></div>
+                    <p>Training Data Infrastructure</p>
+                    <p style="margin-top: 24px; font-size: 16px; color: var(--gold);">The business model</p>
+                </div>
+            </div>
+            <div class="presenter-note" hidden>The framework enables two products. DX is the clinical tool — deterministic, auditable interpretation. AI is the business — device manufacturers need clean training labels. I can provide ontology-constrained ground truth. That's the revenue path.</div>
+        </div>
+
+        <!-- SLIDE 6: LIVE DEMO — Record 01 -->
+        <div class="slide" data-section="demo">
+            <div class="section-label">Live Demo</div>
+            <h1>Sinus Rhythm + <span class="highlight">Inferoanterior STEMI</span></h1>
+            <div class="demo-box glass-card">
+                <div class="demo-label">Record 01</div>
+                <div class="demo-content">
+                    <div style="margin-bottom: 16px;"><span class="key">ROCI:</span> <span class="value">SVr → SAn → Regular Automaticity → SR</span></div>
+                    <div style="margin-bottom: 16px;"><span class="key">PATHOGNOMONICS:</span> <span class="value">STEMI — Inferoanterior Territory</span></div>
+                    <div style="margin-top: 24px; padding-top: 24px; border-top: 1px solid #333;">
+                        <div style="font-size: 14px; color: var(--gray);">EVIDENCE CHAIN:</div>
+                        <div style="margin-top: 12px; font-size: 16px; line-height: 1.8;">
+                            • ST elevation in II, III, aVF<br>
+                            • Reciprocal changes in I, aVL<br>
+                            • Territory mapping: RCA/LCx
+                        </div>
+                    </div>
+                </div>
+            </div>
+            <div class="presenter-note" hidden>This is a sinus rhythm with inferoanterior STEMI. The rhythm layer correctly identifies sinus. The pathognomonics layer catches the STEMI and maps the territory. Two independent analyses — rhythm doesn't contaminate ischemia detection.</div>
+        </div>
+
+        <!-- SLIDE 7: LIVE DEMO — Record 02 -->
+        <div class="slide" data-section="demo">
+            <div class="section-label">Live Demo</div>
+            <h1>Sinus Rhythm + <span class="highlight">LBBB</span> (No STEMI)</h1>
+            <div class="demo-box glass-card">
+                <div class="demo-label">Record 02</div>
+                <div class="demo-content">
+                    <div style="margin-bottom: 16px;"><span class="key">ROCI:</span> <span class="value">Sinus Rhythm</span></div>
+                    <div style="margin-bottom: 16px;"><span class="key">INTRINSICS:</span> <span class="value">LBBB detected</span></div>
+                    <div style="margin-bottom: 16px;"><span class="key">PATHOGNOMONICS:</span> <span class="value">STEMI = No (Sgarbossa gate applied)</span></div>
+                    <div style="margin-top: 24px; padding-top: 24px; border-top: 1px solid #333;">
+                        <div style="font-size: 14px; color: var(--gray);">LOGIC:</div>
+                        <div style="margin-top: 12px; font-size: 16px; line-height: 1.8;">
+                            Standard STEMI criteria disabled<br>
+                            Sgarbossa criteria applied instead<br>
+                            No false positive activation
+                        </div>
+                    </div>
+                </div>
+            </div>
+            <div class="presenter-note" hidden>This patient has LBBB. Standard STEMI criteria don't apply — the system knows that. It applies Sgarbossa criteria instead. No false positive. This is the kind of clinical logic that prevents unnecessary cath lab activations.</div>
+        </div>
+
+        <!-- SLIDE 8: LIVE DEMO — Record 03 -->
+        <div class="slide" data-section="demo">
+            <div class="section-label">Live Demo</div>
+            <h1 style="white-space: normal;">Anterior STEMI +<br><span class="highlight">aVR Elevation</span></h1>
+            <div class="demo-box glass-card">
+                <div class="demo-label">Record 03</div>
+                <div class="demo-content">
+                    <div style="margin-bottom: 16px;"><span class="key">STEMI:</span> <span class="value">Anterior territory</span></div>
+                    <div style="margin-bottom: 16px;"><span class="key">aVR:</span> <span class="value">Elevation >1mm flagged</span></div>
+                    <div style="margin-bottom: 16px;"><span class="key">Pattern:</span> <span class="value">Proximal LAD / Left Main equivalent</span></div>
+                    <div style="margin-top: 24px; padding-top: 24px; border-top: 1px solid #333;">
+                        <div style="font-size: 14px; color: var(--gray);">CLINICAL SIGNIFICANCE:</div>
+                        <div style="margin-top: 12px; font-size: 16px; line-height: 1.8; color: var(--red);">
+                            High-risk pattern identified<br>
+                            Requires immediate intervention
+                        </div>
+                    </div>
+                </div>
+            </div>
+            <div class="presenter-note" hidden>Anterior STEMI with aVR elevation over 1mm — that's proximal LAD or left main equivalent. The system identifies the territory and flags the high-risk pattern. This patient needs the cath lab now, not tomorrow.</div>
+        </div>
+
+        <!-- SLIDE 9: LIVE DEMO — Record 04 (THE MONEY SHOT) -->
+        <div class="slide money-shot" data-section="demo">
+            <div class="section-label">Live Demo</div>
+            <h1>Polymorphic VT with <span class="highlight">Fusion Beats</span></h1>
+            <div class="money-shot-box glass-card">
+                <div class="money-shot-title">WIDE COMPLEX TACHYCARDIA — 202 BPM</div>
+                <ul class="evidence-list">
+                    <li>Fusion beats detected (3 candidates: 56%, 56%, 79%)</li>
+                    <li>Microsignal: 10-20Hz power confirms Vr</li>
+                    <li>QRS 150ms — wide</li>
+                    <li>Brugada sign: 100-110ms</li>
+                </ul>
+                <div class="classification-box glass-card">
+                    <div class="label">CLASSIFICATION</div>
+                    <div class="value">Vr → Ve → Polymorphic → PMVT</div>
+                </div>
+                <div class="classification-box" style="margin-top: 16px; border-color: var(--green);">
+                    <div class="label">DETERMINABILITY</div>
+                    <div class="value" style="color: var(--green);">GREEN</div>
+                </div>
+                <div class="money-shot-quote">"No commercial AED detects fusion beats."</div>
+            </div>
+            <div class="presenter-note" hidden>This is why I built Cardiologica. Single-lead recording, wide complex tachycardia at 202 BPM. The system identifies ventricular origin through two independent methods. First, it detected fusion beats — three beats where the amplitude was 56-79% of median. That's pathognomonic for VT. Second, microsignal analysis found characteristic 10-20Hz activity in the pre-QRS window — the signature of disorganized myocardial activation. No commercial AED detects fusion beats. This is evidence-based classification, not pattern matching.</div>
+        </div>
+
+        <!-- SLIDE 10: Validation Numbers -->
+        <div class="slide" data-section="validation">
+            <div class="section-label">Validation</div>
+            <h1 style="font-size: 48px; margin-bottom: 20px;">Validated on <span class="highlight">2,235</span> records</h1>
+            <div class="stats-grid">
+                <div class="stat-item glass-card">
+                    <div class="stat-label">Overall Rhythm</div>
+                    <div class="stat-value">87.9%</div>
+                </div>
+                <div class="stat-item glass-card">
+                    <div class="stat-label">VT/VF Detection</div>
+                    <div class="stat-value">97.1%</div>
+                </div>
+                <div class="stat-item glass-card">
+                    <div class="stat-label">STEMI Sensitivity</div>
+                    <div class="stat-value green">98.2%</div>
+                </div>
+                <div class="stat-item glass-card">
+                    <div class="stat-label">STEMI Specificity</div>
+                    <div class="stat-value green">93.8%</div>
+                </div>
+                <div class="stat-item" style="grid-column: span 2;">
+                    <div class="stat-label">Microsignal WCT AUC</div>
+                    <div class="stat-value">0.982</div>
+                </div>
+            </div>
+            <p class="subtext-small" style="font-size: 16px; margin-top: 24px;">PhysioNet, PTB-XL, CU Database, MIT-BIH</p>
+            <div class="presenter-note" hidden>These are benchmarks against public datasets — PhysioNet, PTB-XL, CU database. 97% VT/VF detection. 98% STEMI sensitivity. The microsignal discriminator achieves 0.98 AUC for wide complex tachycardia. Rules alone, fully explainable.</div>
+        </div>
+
+        <!-- SLIDE 11: What Makes This Different -->
+        <div class="slide" data-section="validation">
+            <div class="section-label">Validation</div>
+            <h1><span class="highlight">Glass Box</span>, Not Black Box</h1>
+            <div class="comparison-table">
+                <div class="comparison-cell header">TRADITIONAL / AI</div>
+                <div class="comparison-cell header">CARDIOLOGICA</div>
+                <div class="comparison-cell">
+                    <ul>
+                        <li>Pattern matching</li>
+                        <li>"SVT" garbage bin</li>
+                        <li>Black box</li>
+                        <li>Probabilistic</li>
+                        <li>Morphology-first</li>
+                    </ul>
+                </div>
+                <div class="comparison-cell">
+                    <ul>
+                        <li>Origin-first logic</li>
+                        <li>35 canonical identities</li>
+                        <li>Full evidence chain</li>
+                        <li>Deterministic</li>
+                        <li>AV relationship first</li>
+                    </ul>
+                </div>
+            </div>
+            <div class="presenter-note" hidden>The difference is explainability. Current systems give you an answer. I give you the answer AND the reasoning. Every classification includes the evidence chain. For regulatory approval, for clinical trust, for teaching — that matters.</div>
+        </div>
+
+        <!-- SLIDE 12: Honest Limitations -->
+        <div class="slide" data-section="limitations">
+            <div class="section-label">Limitations</div>
+            <h1 style="white-space: nowrap;">When we <span class="highlight">don't know</span>, we say so</h1>
+            <div class="badges">
+                <div class="badge green">
+                    <div class="badge-title">HIGH CONFIDENCE</div>
+                    <div class="badge-desc">Surface ECG sufficient</div>
+                </div>
+                <div class="badge yellow">
+                    <div class="badge-title">REVIEW RECOMMENDED</div>
+                    <div class="badge-desc">Consider additional testing</div>
+                </div>
+                <div class="badge red">
+                    <div class="badge-title">EP REQUIRED</div>
+                    <div class="badge-desc">Cannot determine from surface</div>
+                </div>
+            </div>
+            <ul class="limitations-list">
+                <li><span class="highlight">AVNRT vs AVRT</span> → RED (requires EP study)</li>
+                <li>Fine AF vs sinus arrhythmia on single lead → YELLOW</li>
+                <li>WPW without manifest preexcitation → Cannot detect</li>
+            </ul>
+            <div class="presenter-note" hidden>I'm not claiming perfection. Some things require EP study — AVNRT versus AVRT, for example. The system flags uncertainty. A RED determinability means 'I can't answer this from surface ECG.' That honesty is a feature, not a limitation.</div>
+        </div>
+
+        <!-- SLIDE 13: The AI Opportunity -->
+        <div class="slide" data-section="opportunity">
+            <div class="section-label">The Opportunity</div>
+            <h1>AI trained on <span class="highlight">"SVT"</span> inherits the catch-all</h1>
+            <div class="opportunity-flow">
+                <div class="flow-box bad">
+                    <div class="flow-box-title">BAD LABELS IN</div>
+                    <div class="flow-box-content">
+                        "SVT"<br>
+                        "Tachy"<br>
+                        "Wide complex"
+                    </div>
+                </div>
+                <div class="flow-arrow">→</div>
+                <div class="flow-box bad">
+                    <div class="flow-box-title">BAD MODEL</div>
+                    <div class="flow-box-content">
+                        Ambiguity inherited
+                    </div>
+                </div>
+                <div class="flow-vs">vs.</div>
+                <div class="flow-box good">
+                    <div class="flow-box-title">ROCI LABELS</div>
+                    <div class="flow-box-content">
+                        Ontology-constrained
+                    </div>
+                </div>
+                <div class="flow-arrow">→</div>
+                <div class="flow-box good">
+                    <div class="flow-box-title">CLEAN MODEL</div>
+                    <div class="flow-box-content">
+                        Mechanistic clarity
+                    </div>
+                </div>
+            </div>
+            <div class="presenter-note" hidden>Device manufacturers are spending millions on AI ECG interpretation. Their models are only as good as their training labels. I can provide ontology-constrained ground truth — one label, one meaning, every time. That's the business model.</div>
+        </div>
+
+        <!-- SLIDE 14: The Ask -->
+        <div class="slide" data-section="ask">
+            <div class="section-label">The Ask</div>
+            <h1>Three things</h1>
+            <ul class="ask-list">
+                <li>
+                    <div class="ask-num">1</div>
+                    <div class="ask-text"><strong>Your honest clinical feedback</strong><br>Where are the gaps? What would make you not trust this?</div>
+                </li>
+                <li>
+                    <div class="ask-num">2</div>
+                    <div class="ask-text"><strong>IRB guidance</strong><br>I don't have academic affiliation. What's the path?</div>
+                </li>
+                <li>
+                    <div class="ask-num">3</div>
+                    <div class="ask-text"><strong>If you believe it's worth pursuing</strong><br>Introductions to people who should see this.</div>
+                </li>
+            </ul>
+            <p class="subtext-small">Only if you believe in it after today.</p>
+            <div class="presenter-note" hidden>I'm not here to sell you anything. I'm here because you taught me to think systematically, and I'd like your honest feedback. Where are the clinical gaps? What would make a cardiologist not trust this? And if you think it's worth pursuing — how do I get from here to clinical validation without academic affiliation?</div>
+        </div>
+
+        <!-- SLIDE 15: Thank You / Contact -->
+        <div class="slide thank-you" data-section="ask">
+            <div class="logo">CARDIOLOGICA</div>
+            <div class="symbol">ØΔ</div>
+            <h2>Thank you, Dr. O</h2>
+            <div class="divider"></div>
+            <div class="contact-name">TC</div>
+            <div class="contact-info">
+                tc@cardiologica.ai<br>
+                (757) 550-9999<br><br>
+                cardiologica.med
+            </div>
+            <div class="footer">Three patents pending | SARC™ (SDVOSB)</div>
+            <div class="presenter-note" hidden>End with gratitude. Professional, concise.</div>
+        </div>
+
+    </div>
+
+    <!-- Navigation Zones -->
+    <div class="nav-zone prev" onclick="prevSlide()"></div>
+    <div class="nav-zone next" onclick="nextSlide()"></div>
+
+    <!-- Presenter Notes Panel -->
+    <div class="presenter-notes" id="presenterNotes">
+        <h4>PRESENTER NOTES</h4>
+        <p id="notesContent">Press 'N' to toggle notes</p>
+    </div>
+
+    <!-- Keyboard Hints -->
+    <div class="keyboard-hint">
+        <kbd>←</kbd> <kbd>→</kbd> Navigate &nbsp;|&nbsp; <kbd>F</kbd> Fullscreen &nbsp;|&nbsp; <kbd>N</kbd> Notes
+    </div>
+
+    <script>
+        // State
+        let currentSlide = 0;
+        let notesVisible = false;
+        const slides = document.querySelectorAll('.slide');
+        const totalSlides = slides.length;
+        const sidebarItems = document.querySelectorAll('.sidebar-item');
+
+        // Section mapping (15 slides)
+        const sectionSlides = {
+            'problem': [0, 1],
+            'solution': [2, 3, 4],
+            'demo': [5, 6, 7, 8],
+            'validation': [9, 10],
+            'limitations': [11],
+            'opportunity': [12],
+            'ask': [13, 14]
+        };
+
+        // Initialize
+        document.getElementById('totalSlides').textContent = totalSlides;
+        updateSlide();
+
+        // Navigation functions
+        function nextSlide() {
+            if (currentSlide < totalSlides - 1) {
+                currentSlide++;
+                updateSlide();
+            }
+        }
+
+        function prevSlide() {
+            if (currentSlide > 0) {
+                currentSlide--;
+                updateSlide();
+            }
+        }
+
+        function goToSlide(index) {
+            if (index >= 0 && index < totalSlides) {
+                currentSlide = index;
+                updateSlide();
+            }
+        }
+
+        function updateSlide() {
+            // Update slides
+            slides.forEach((slide, index) => {
+                slide.classList.toggle('active', index === currentSlide);
+            });
+
+            // Update counter
+            document.getElementById('currentSlide').textContent = currentSlide + 1;
+
+            // Update sidebar
+            const currentSection = slides[currentSlide].dataset.section;
+            sidebarItems.forEach(item => {
+                item.classList.toggle('active', item.dataset.section === currentSection);
+            });
+
+            // Update presenter notes
+            const note = slides[currentSlide].querySelector('.presenter-note');
+            document.getElementById('notesContent').textContent = note ? note.textContent : 'No notes for this slide';
+        }
+
+        // Keyboard navigation
+        document.addEventListener('keydown', (e) => {
+            switch(e.key) {
+                case 'ArrowRight':
+                case ' ':
+                    e.preventDefault();
+                    nextSlide();
+                    break;
+                case 'ArrowLeft':
+                    e.preventDefault();
+                    prevSlide();
+                    break;
+                case 'Home':
+                    e.preventDefault();
+                    goToSlide(0);
+                    break;
+                case 'End':
+                    e.preventDefault();
+                    goToSlide(totalSlides - 1);
+                    break;
+                case 'f':
+                case 'F':
+                    e.preventDefault();
+                    toggleFullscreen();
+                    break;
+                case 'n':
+                case 'N':
+                    e.preventDefault();
+                    toggleNotes();
+                    break;
+            }
+        });
+
+        // Sidebar click navigation
+        sidebarItems.forEach(item => {
+            item.addEventListener('click', () => {
+                const section = item.dataset.section;
+                const firstSlide = sectionSlides[section][0];
+                goToSlide(firstSlide);
+            });
+        });
+
+        // Fullscreen toggle
+        function toggleFullscreen() {
+            if (!document.fullscreenElement) {
+                document.documentElement.requestFullscreen().catch(err => {
+                    console.log('Fullscreen error:', err);
+                });
+            } else {
+                document.exitFullscreen();
+            }
+        }
+
+        // Notes toggle
+        function toggleNotes() {
+            notesVisible = !notesVisible;
+            document.getElementById('presenterNotes').classList.toggle('visible', notesVisible);
+        }
+
+        // Touch support for mobile
+        let touchStartX = 0;
+        document.addEventListener('touchstart', (e) => {
+            touchStartX = e.touches[0].clientX;
+        });
+
+        document.addEventListener('touchend', (e) => {
+            const touchEndX = e.changedTouches[0].clientX;
+            const diff = touchStartX - touchEndX;
+            if (Math.abs(diff) > 50) {
+                if (diff > 0) {
+                    nextSlide();
+                } else {
+                    prevSlide();
+                }
+            }
+        });
+
+        // Prevent context menu on long press
+        document.addEventListener('contextmenu', (e) => e.preventDefault());
+    </script>
+</body>
+</html>
